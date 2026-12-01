@@ -8,7 +8,7 @@ import { getTodos, useTodos, type Todo } from '@/store/todos';
 export const RECENTLY_DELETED_DAYS = 30;
 
 /**
- * The account's todos deleted in the last 30 days, the latest first, for Profile › General.
+ * The account's todos deleted in the last 30 days, the latest first, for Recently deleted.
  * Loaded once the phone has synced, so a todo deleted here a moment ago is in the list.
  * Restoring one takes it out of the list at once and puts it back on the phone; the next sync
  * brings it back in the account.

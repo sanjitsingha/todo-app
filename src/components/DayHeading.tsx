@@ -5,8 +5,8 @@ import { formatActivityDay, fromDateKey, type DateKey } from '@/lib/dates';
 
 /**
  * A day's heading over a list: "27 Nov · Friday" (with Today, Tomorrow or Yesterday when it is),
- * how many things are under it, and a line. As on the web app, for Upcoming and Reporting. On
- * the page's color edge to edge, so it can stay at the top while its day scrolls under it.
+ * how many things are under it, and a line. As on the web app, for Overview, Upcoming and
+ * Reporting. On the page's color edge to edge, so it can stay at the top while its day scrolls under it.
  */
 export function DayHeading({ day, today, count }: { day: DateKey; today: DateKey; count: number }) {
   const styles = useStyles();

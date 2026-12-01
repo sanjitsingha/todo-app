@@ -9,6 +9,11 @@ export const FEATURES = {
    */
   sticky: false,
   /**
+   * The Upcoming tab: every open todo due after today (src/app/(tabs)/upcoming.tsx). Off: no tab,
+   * and its screen sends you to the Todo screen if a link opens it.
+   */
+  upcoming: false,
+  /**
    * The day's goal ring beside the month at the top of the Todo screen
    * (src/components/GoalRing.tsx). Off while it waits for a new place in the app.
    */
@@ -20,4 +25,10 @@ export const FEATURES = {
    * isn't ready yet, and email and password still work.
    */
   googleSignIn: true,
+  /**
+   * Profile's Integrations page (src/app/integrations.tsx), with ChatGPT. Off, as on the web app
+   * (SHOW_INTEGRATIONS), until it's ready to offer: no row in Profile, and its screen sends you
+   * to the Todo screen if a link opens it.
+   */
+  integrations: false,
 };

@@ -25,7 +25,7 @@ const light = {
   headerBackground: '#F8FAFC',
   /** Behind the day's todos, below the date strip. */
   listBackground: '#FFFFFF',
-  /** A finished todo's card in the list (open ones are tinted by priority). */
+  /** A Google Calendar event's card in Today's list. */
   card: '#F8FAFC',
   border: '#E2E8F0',
   /** A line between groups of rows, like above Delete account. */

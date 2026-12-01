@@ -28,15 +28,20 @@ export function priorityOf(todo: Todo, colors: ThemeColors) {
   return levels.find((level) => level.value === todo.priority) ?? levels[1];
 }
 
+type DueDateChipProps = ChipProps & {
+  /** Plain gray text, whatever the day: the supporting text on a card in the list. */
+  muted?: boolean;
+};
+
 /**
  * The todo's due date (and time). Today, Tomorrow, This weekend and Next week get a chip in the
  * same color as their choice in the due-date sheet. Other days, and finished todos, show the
- * date as plain gray text, and overdue ones in red.
+ * date as plain gray text, and overdue ones in red. With `muted`, it's always the gray text.
  */
-export function DueDateChip({ todo, size = 'small' }: ChipProps) {
+export function DueDateChip({ todo, size = 'small', muted = false }: DueDateChipProps) {
   const colors = useColors();
-  const overdue = !todo.completed && isOverdue(todo.dueDate);
-  const kind = todo.completed ? null : getDueDateKind(todo.dueDate);
+  const overdue = !muted && !todo.completed && isOverdue(todo.dueDate);
+  const kind = muted || todo.completed ? null : getDueDateKind(todo.dueDate);
   const chip = kind ? dueDateColors(colors)[kind] : null;
   const color = overdue ? colors.danger : chip ? chip.text : colors.textMuted;
   const sizes = SIZES[size];

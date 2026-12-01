@@ -1,24 +1,32 @@
-import { DarkTheme, DefaultTheme, Stack, ThemeProvider, type Theme } from 'expo-router';
+import {
+  DarkTheme,
+  DefaultTheme,
+  Stack,
+  ThemeProvider,
+  usePathname,
+  type Theme,
+} from 'expo-router';
 import { getHeaderTitle, Header } from 'expo-router/react-navigation';
 import * as SplashScreen from 'expo-splash-screen';
 import { StatusBar } from 'expo-status-bar';
 import * as SystemUI from 'expo-system-ui';
 import type { NativeStackNavigationOptions } from 'expo-router/native-stack';
 import { useEffect, useMemo, type ReactNode } from 'react';
-import { Appearance, View } from 'react-native';
+import { Appearance, Dimensions, PixelRatio, View } from 'react-native';
 import { GestureHandlerRootView } from 'react-native-gesture-handler';
 
 import { BackButton } from '@/components/BackButton';
 import { CloudSync } from '@/components/CloudSync';
 import { createThemedStyles, useColors, useColorSchemeName } from '@/hooks/useTheme';
 import { AuthProvider, useAuth } from '@/store/auth';
+import { setOpenedFor, useOpensOnOverview } from '@/store/defaultTab';
 import { SelectedDateProvider } from '@/store/selectedDate';
 import { useSettings } from '@/store/settings';
 import { StickiesProvider } from '@/store/stickies';
 import { TodosProvider } from '@/store/todos';
 
-// The splash (the logo on white, app.json) stays up until the saved sign-in has been read
-// (Screens, below), rather than giving way to a blank page first. Called here, outside any
+// The splash (the logo on the Dooist orange, app.json) stays up until the saved sign-in has been
+// read (Screens, below), rather than giving way to a blank page first. Called here, outside any
 // component, as Expo recommends, so it's early enough.
 SplashScreen.preventAutoHideAsync().catch(() => {
   // Already hidden, or no splash (web): nothing to hold.
@@ -26,6 +34,22 @@ SplashScreen.preventAutoHideAsync().catch(() => {
 
 /** Longest the splash waits for the sign-in, in case reading it never finishes. */
 const SPLASH_TIMEOUT_MS = 5000;
+
+/**
+ * Room for a todo's details, in points: the name and description (a few lines between them), the
+ * Due date, Priority and Reminder rows, the button, and the phone's bar below it.
+ */
+const TODO_SHEET_ROOM = 500;
+
+/**
+ * How much of the screen a todo's details start at, from half to nearly all of it. At half on
+ * every phone, Reminder was out of sight on many. More for larger text. From the whole screen's
+ * height, which the keyboard doesn't change, so the sheet stays put while typing.
+ */
+function todoSheetHeight(): number {
+  const room = TODO_SHEET_ROOM * Math.max(PixelRatio.getFontScale(), 1);
+  return Math.min(Math.max(room / Dimensions.get('screen').height, 0.5), 0.9);
+}
 
 export default function RootLayout() {
   const styles = useStyles();
@@ -106,7 +130,7 @@ function ThemeSync({ children }: { children: ReactNode }) {
 
 /**
  * Signing in is required. Signed out, only the login screens exist; signed in, only the app.
- * Each change moves you over by itself: logging in (or signing up) goes to the Todo tab, and
+ * Each change moves you over by itself: logging in (or signing up) goes to the default tab, and
  * logging out goes to Log in. The one stop between: a forgot password code that checks out
  * signs you in, but you land on the new password screen until it's saved.
  */
@@ -138,10 +162,20 @@ function Screens() {
     }) satisfies NativeStackNavigationOptions;
   const { user, ready, resettingPassword } = useAuth();
 
+  // Opening on Overview starts at Today and moves on (src/app/(tabs)/index.tsx): the splash
+  // stays for that too, so Today doesn't flash by.
+  const pathname = usePathname();
+  const movingToOverview = useOpensOnOverview(user?.id ?? null) && pathname === '/';
+
   // The sign-in is known: the first real screen can show.
   useEffect(() => {
-    if (ready) SplashScreen.hide();
-  }, [ready]);
+    if (ready && !movingToOverview) SplashScreen.hide();
+  }, [ready, movingToOverview]);
+
+  // Signed out: the next sign-in opens on the default tab again.
+  useEffect(() => {
+    if (!user) setOpenedFor(null);
+  }, [user]);
 
   // The saved sign-in is read back in a moment at launch. Until then, a blank page rather than
   // the login screen flashing up for someone who's signed in.
@@ -235,12 +269,26 @@ function Screens() {
         <Stack.Screen name="notifications" options={pageOptions('Notifications')} />
         {/* Opened from Profile: Avatar, Name, Email, Password, Delete account. */}
         <Stack.Screen name="account" options={pageOptions('Account')} />
-        {/* Opened from Profile: Hide completed todos, and Recently deleted. */}
+        {/* Opened from Profile: Default tab to open, Hide completed todos, and Recently
+            deleted. */}
         <Stack.Screen name="general" options={pageOptions('General')} />
+        {/* Opened from General: Overview or Today. Just as tall as its options. */}
+        <Stack.Screen
+          name="default-tab"
+          options={{
+            presentation: 'formSheet',
+            sheetAllowedDetents: 'fitToContents',
+            sheetGrabberVisible: true,
+            sheetCornerRadius: 24,
+            headerShown: false,
+          }}
+        />
+        {/* Opened from General: todos deleted in the last 30 days, each with Restore. */}
+        <Stack.Screen name="recently-deleted" options={pageOptions('Recently deleted')} />
         {/* Opened from Profile: Google Calendar's account, Events and Todo sync. */}
         <Stack.Screen name="calendar" options={pageOptions('Calendar')} />
         {/* Opened from Profile: other apps Dooist works with, like the web app's
-            Integrations (ChatGPT, coming soon). */}
+            Integrations (ChatGPT, coming soon). Hidden for now: FEATURES.integrations. */}
         <Stack.Screen name="integrations" options={pageOptions('Integrations')} />
         {/* Opened from Profile: a Subject, a message, and Send feedback. */}
         <Stack.Screen name="feedback" options={pageOptions('Feedback')} />
@@ -270,13 +318,14 @@ function Screens() {
         />
         {/* Opened from Account: setting or changing the password, on a page of its own. */}
         <Stack.Screen name="account-password" options={pageOptions('Password')} />
-        {/* A todo's details, opened by tapping it in the list. Starts at half height;
-            drag up for full screen (for a long description). */}
+        {/* A todo's details, opened by tapping it in the list. Starts tall enough for every row
+            down to the button (todoSheetHeight); drag up for full screen (for a long
+            description). */}
         <Stack.Screen
           name="todo/[id]"
           options={{
             presentation: 'formSheet',
-            sheetAllowedDetents: [0.5, 1],
+            sheetAllowedDetents: [todoSheetHeight(), 1],
             sheetGrabberVisible: true,
             sheetCornerRadius: 24,
             headerShown: false,

@@ -17,9 +17,9 @@ export const FAB_CLEARANCE = SIZE + MARGIN * 2;
 
 /**
  * The Add todo button: a round Dooist-orange button with a plus, floating at the bottom right of
- * Today and Upcoming. Opens the Add todo sheet, on the day picked in the date strip (today, from
- * Upcoming, since leaving Today puts the strip back on today). Goes in a screen whose content
- * fills it, as the screen's last child, so it sits on top.
+ * Overview, Today and Upcoming. Opens the Add todo sheet, on the day picked in the date strip
+ * (today, from the other two, since leaving Today puts the strip back on today). Goes in a screen
+ * whose content fills it, as the screen's last child, so it sits on top.
  */
 export function AddTodoFab() {
   const styles = useStyles();

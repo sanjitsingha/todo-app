@@ -1,3 +1,4 @@
+import { Redirect } from 'expo-router';
 import { useMemo } from 'react';
 import { SectionList, View } from 'react-native';
 
@@ -5,10 +6,16 @@ import { AddTodoFab, FAB_CLEARANCE } from '@/components/AddTodoFab';
 import { DayHeading } from '@/components/DayHeading';
 import { ScreenPlaceholder } from '@/components/ScreenPlaceholder';
 import { TodoItem } from '@/components/TodoItem';
+import { FEATURES } from '@/constants/features';
 import { createThemedStyles } from '@/hooks/useTheme';
-import type { DateKey } from '@/lib/dates';
+import { compareByDueDate, groupByDueDate } from '@/lib/todoGroups';
 import { useSelectedDate } from '@/store/selectedDate';
-import { compareTodos, useTodos, type Todo } from '@/store/todos';
+import { useTodos } from '@/store/todos';
+
+/** Hidden for now (FEATURES.upcoming): until it's back, a link here goes to the Todo screen instead. */
+export default function UpcomingRoute() {
+  return FEATURES.upcoming ? <UpcomingScreen /> : <Redirect href="/" />;
+}
 
 /**
  * The Upcoming tab, as on the web app: every open todo due after today, soonest first, under a
@@ -16,7 +23,7 @@ import { compareTodos, useTodos, type Todo } from '@/store/todos';
  * the same card as on Today: tap it to open its details, or tick it off, which takes it off
  * this list.
  */
-export default function UpcomingScreen() {
+function UpcomingScreen() {
   const styles = useStyles();
   const { todos } = useTodos();
   const { todayKey } = useSelectedDate();
@@ -24,14 +31,8 @@ export default function UpcomingScreen() {
   const sections = useMemo(() => {
     const upcoming = todos
       .filter((todo) => !todo.completed && todo.dueDate > todayKey)
-      .sort((a, b) => a.dueDate.localeCompare(b.dueDate) || compareTodos(a, b));
-    const days = new Map<DateKey, Todo[]>();
-    for (const todo of upcoming) {
-      const list = days.get(todo.dueDate);
-      if (list) list.push(todo);
-      else days.set(todo.dueDate, [todo]);
-    }
-    return [...days].map(([day, data]) => ({ day, data }));
+      .sort(compareByDueDate);
+    return groupByDueDate(upcoming);
   }, [todos, todayKey]);
 
   return (

@@ -1,3 +1,4 @@
+import { Redirect } from 'expo-router';
 // Just these icons, not the whole icon set.
 import GalleryVertical from 'lucide-react-native/icons/gallery-vertical';
 import Rows3 from 'lucide-react-native/icons/rows-3';
@@ -14,6 +15,8 @@ import { GoalRing } from '@/components/GoalRing';
 import { FEATURES } from '@/constants/features';
 import { createThemedStyles, useColors } from '@/hooks/useTheme';
 import type { DateKey } from '@/lib/dates';
+import { useAuth } from '@/store/auth';
+import { useOpensOnOverview } from '@/store/defaultTab';
 import { useSelectedDate } from '@/store/selectedDate';
 import { updateSettings, useSettings } from '@/store/settings';
 
@@ -30,7 +33,18 @@ const LUCIDE_STROKE = 2;
 const GALLERY_ICON_SIZE = VIEW_ICON_SIZE * (ROWS_ICON_UNITS / GALLERY_ICON_UNITS);
 const GALLERY_STROKE = LUCIDE_STROKE * (VIEW_ICON_SIZE / GALLERY_ICON_SIZE);
 
-export default function TodoScreen() {
+/**
+ * The Today tab, and where the app always starts (the / route). With Overview picked as the
+ * default tab (Profile › General), opening the app or signing in goes on to Overview from here,
+ * once (src/store/defaultTab.ts); after that, this is just Today.
+ */
+export default function TodayRoute() {
+  const { user } = useAuth();
+  const opensOnOverview = useOpensOnOverview(user?.id ?? null);
+  return opensOnOverview ? <Redirect href="/overview" /> : <TodoScreen />;
+}
+
+function TodoScreen() {
   const styles = useStyles();
   const colors = useColors();
   const { today, selectedDate, selectDate } = useSelectedDate();

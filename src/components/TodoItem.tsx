@@ -7,10 +7,11 @@ import { createThemedStyles, useColors } from '@/hooks/useTheme';
 import { useTodos, type Todo } from '@/store/todos';
 
 /**
- * One todo in the list: rounded-square checkbox, title, and due date (and time) below it. Like
- * a block on the timeline, the card is tinted by priority, with the title in a deep shade of the
- * same color; done todos are gray. Tapping the row opens the todo's details sheet
- * (src/app/todo/[id].tsx), which also shows the description.
+ * One todo in the list: rounded-square checkbox, title, and due date (and time) below it in gray.
+ * The card has no background (a block on the timeline does): the checkbox's outline shows the
+ * priority, in its color. Done todos are gray, with the box filled in the Dooist orange. Tapping
+ * the row opens the todo's details sheet (src/app/todo/[id].tsx), which also shows the
+ * description.
  */
 export function TodoItem({ todo }: { todo: Todo }) {
   const styles = useStyles();
@@ -20,7 +21,7 @@ export function TodoItem({ todo }: { todo: Todo }) {
   const priority = priorityOf(todo, colors);
 
   return (
-    <View style={[styles.row, !todo.completed && { backgroundColor: priority.background }]}>
+    <View style={styles.row}>
       {/* The whole row opens the details. It sits underneath, so the checkbox on top keeps its
           own tap, and the press feedback covers the full row. */}
       <Pressable
@@ -45,7 +46,12 @@ export function TodoItem({ todo }: { todo: Todo }) {
         accessibilityState={{ checked: todo.completed }}
         accessibilityLabel={todo.title}
       >
-        <View style={[styles.checkbox, todo.completed && styles.checkboxChecked]}>
+        <View
+          style={[
+            styles.checkbox,
+            todo.completed ? styles.checkboxChecked : { borderColor: priority.color },
+          ]}
+        >
           {todo.completed ? <Ionicons name="checkmark" size={13} color={colors.onPrimary} /> : null}
         </View>
       </Pressable>
@@ -53,16 +59,13 @@ export function TodoItem({ todo }: { todo: Todo }) {
       {/* Taps go through to the row underneath. Screen readers get all of this from the row's
           label instead. */}
       <View style={styles.content} aria-hidden>
-        <Text
-          style={[styles.title, todo.completed ? styles.titleCompleted : { color: priority.deep }]}
-          numberOfLines={2}
-        >
+        <Text style={[styles.title, todo.completed && styles.titleCompleted]} numberOfLines={2}>
           {todo.title}
         </Text>
 
-        {/* The card's color shows the priority, so just the due date here. */}
+        {/* The checkbox shows the priority, so just the due date here. */}
         <View style={styles.meta}>
-          <DueDateChip todo={todo} />
+          <DueDateChip todo={todo} muted />
         </View>
       </View>
     </View>
@@ -82,8 +85,7 @@ const CHECKBOX_MARGIN = (TITLE_LINE_HEIGHT - CHECKBOX_SIZE) / 2;
 const CARD_RADIUS = 10;
 
 const useStyles = createThemedStyles((colors) => ({
-  // Lined up with the 16px edges of the rest of the screen. Tinted by priority while open (see
-  // TodoItem); done, the card color (a very light gray in the light look).
+  // Lined up with the 16px edges of the rest of the screen. No background: the page shows.
   row: {
     flexDirection: 'row',
     alignItems: 'flex-start',
@@ -93,11 +95,10 @@ const useStyles = createThemedStyles((colors) => ({
     marginBottom: 8,
     padding: CARD_PADDING,
     borderRadius: CARD_RADIUS,
-    backgroundColor: colors.card,
     // Keeps the Android ripple inside the rounded corners.
     overflow: 'hidden',
   },
-  // A see-through shade over the card, so it darkens whatever color the card is.
+  // A see-through shade over the card while it's pressed.
   rowPressed: {
     backgroundColor: colors.ripple,
   },
@@ -106,10 +107,8 @@ const useStyles = createThemedStyles((colors) => ({
     height: CHECKBOX_SIZE,
     margin: CHECKBOX_MARGIN,
     borderRadius: CHECKBOX_RADIUS,
+    // Its color is the priority's (see TodoItem).
     borderWidth: 1.5,
-    borderColor: colors.iconInactive,
-    // White, so the empty box stands out on the tinted card. Checked, it turns the Dooist orange.
-    backgroundColor: colors.surface,
     alignItems: 'center',
     justifyContent: 'center',
   },

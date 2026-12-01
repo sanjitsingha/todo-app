@@ -15,6 +15,7 @@ import Vibrate from 'lucide-react-native/icons/vibrate';
 import { useEffect, type ComponentType, type ReactNode } from 'react';
 import { Alert, Platform, Pressable, ScrollView, Text, View } from 'react-native';
 
+import { FEATURES } from '@/constants/features';
 import { createThemedStyles, useColors } from '@/hooks/useTheme';
 import { logOut, useAuth } from '@/store/auth';
 import { refreshCalendar, useCalendar } from '@/store/calendar';
@@ -116,8 +117,8 @@ function CalendarRow({ userId }: { userId: string }) {
 
 /**
  * The Profile tab: the app's settings and accounts, top to bottom: Account, General, Haptic
- * Feedback, Appearance, Check for Updates, Calendar, Integrations, Send Feedback, Privacy Policy,
- * then Log Out (signing in is required, so someone always is). Account, General, Check for
+ * Feedback, Appearance, Check for Updates, Calendar, Integrations (hidden for now: see FEATURES),
+ * Send Feedback, Privacy Policy, then Log Out (signing in is required, so someone always is). Account, General, Check for
  * Updates and Send Feedback open pages of their own (src/app/account.tsx, src/app/general.tsx,
  * src/app/updates.tsx, src/app/feedback.tsx); Haptic Feedback and Appearance open bottom sheets
  * (src/app/haptic-feedback.tsx, src/app/appearance.tsx); Calendar and Integrations open their
@@ -136,7 +137,8 @@ export default function ProfileScreen() {
   return (
     <ScrollView contentContainerStyle={styles.content}>
       <Row icon={CircleUserRound} title="Account" onPress={() => router.push('/account')} />
-      {/* The web app's Settings › General: Hide completed todos, and Recently deleted. */}
+      {/* The web app's Settings › General: Default tab to open, Hide completed todos, and
+          Recently deleted. */}
       <Row icon={Settings2} title="General" onPress={() => router.push('/general')} />
       <Row
         icon={Vibrate}
@@ -153,7 +155,9 @@ export default function ProfileScreen() {
       {/* No one's signed in only for a moment, while logging out moves to the login screen. */}
       {user ? <CalendarRow userId={user.id} /> : null}
       {/* The web app's Integrations icon. */}
-      <Row icon={Blocks} title="Integrations" onPress={() => router.push('/integrations')} />
+      {FEATURES.integrations ? (
+        <Row icon={Blocks} title="Integrations" onPress={() => router.push('/integrations')} />
+      ) : null}
       <Row
         icon={MessageSquareText}
         title="Send Feedback"

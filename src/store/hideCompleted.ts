@@ -40,7 +40,7 @@ export function setHideCompleted(next: boolean) {
 }
 
 /**
- * Whether the Todo tab leaves out the day's done todos, in the list and the timeline. Off until
+ * Whether Today leaves out the day's done todos, in the list and the timeline. Off until
  * it's turned on.
  */
 export function useHideCompleted(): boolean {

@@ -1,7 +1,9 @@
+import { Redirect } from 'expo-router';
 import type { ReactNode } from 'react';
 import { ScrollView, Text, View } from 'react-native';
 
 import { ChatGptLogo } from '@/components/ChatGptLogo';
+import { FEATURES } from '@/constants/features';
 import { createThemedStyles, useColors } from '@/hooks/useTheme';
 
 const LOGO_SIZE = 22;
@@ -26,12 +28,17 @@ function IntegrationRow({
   );
 }
 
+/** Hidden for now (FEATURES.integrations): until it's offered, a link here goes to Today instead. */
+export default function IntegrationsRoute() {
+  return FEATURES.integrations ? <IntegrationsScreen /> : <Redirect href="/" />;
+}
+
 /**
  * Integrations, opened from Profile: the other apps Dooist works with, as in the web app's
  * Settings. For now just ChatGPT, which is coming soon, so its row doesn't do anything yet.
  * Google Calendar has its own page (src/app/calendar.tsx), as it does on the web.
  */
-export default function IntegrationsScreen() {
+function IntegrationsScreen() {
   const styles = useStyles();
   const colors = useColors();
   return (

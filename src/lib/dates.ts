@@ -89,6 +89,18 @@ export function headerMonth(key: DateKey): { month: string; year: string } {
   };
 }
 
+/**
+ * For the Overview's header: the day and the year's last two digits, e.g.
+ * { day: "01 Dec", year: "26" }. Kept apart, like headerMonth's.
+ */
+export function headerDay(key: DateKey): { day: string; year: string } {
+  const date = fromDateKey(key);
+  return {
+    day: `${String(date.getDate()).padStart(2, '0')} ${MONTHS[date.getMonth()]}`,
+    year: headerMonth(key).year,
+  };
+}
+
 export function isOverdue(key: DateKey, now = new Date()): boolean {
   return key < toDateKey(now);
 }
@@ -126,6 +138,11 @@ export function formatActivityDay(key: DateKey, now = new Date()): string {
 export function thisWeekend(now: Date): Date {
   const day = now.getDay();
   return day === 0 || day === 6 ? now : addDays(now, 6 - day);
+}
+
+/** The coming Sunday, or next Sunday if today is one: how far Overview looks ahead. */
+export function comingSunday(now: Date): Date {
+  return addDays(now, (7 - now.getDay()) % 7 || 7);
 }
 
 /** Monday of next week (tomorrow, if today is Sunday). */

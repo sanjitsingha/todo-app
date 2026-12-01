@@ -2,6 +2,7 @@ import type { BottomTabBarProps } from 'expo-router/tabs';
 // Just these icons, not the whole icon set.
 import CalendarClock from 'lucide-react-native/icons/calendar-clock';
 import FileChartColumn from 'lucide-react-native/icons/file-chart-column';
+import LayoutDashboard from 'lucide-react-native/icons/layout-dashboard';
 import LayoutList from 'lucide-react-native/icons/layout-list';
 import StickyNote from 'lucide-react-native/icons/sticky-note';
 import UserRound from 'lucide-react-native/icons/user-round';
@@ -24,12 +25,16 @@ type TabConfig = {
 
 // Keys are route names from src/app/(tabs)/.
 const TABS = {
-  // Lucide icons are outlines only, so the open tab shows by its color.
+  // Lucide icons are outlines only, so the open tab shows by its color. Overview, Upcoming and
+  // Reporting have the web app's icons.
+  overview: {
+    label: 'Overview',
+    renderIcon: (color) => <LayoutDashboard size={TAB_ICON_SIZE} color={color} />,
+  },
   index: {
     label: 'Today',
     renderIcon: (color) => <LayoutList size={TAB_ICON_SIZE} color={color} />,
   },
-  // The web app's Upcoming and Reporting icons.
   upcoming: {
     label: 'Upcoming',
     renderIcon: (color) => <CalendarClock size={TAB_ICON_SIZE} color={color} />,
@@ -51,11 +56,11 @@ const TABS = {
 type TabName = keyof typeof TABS;
 
 /**
- * Bottom navbar, evenly spaced, each an icon with its name under it: Today (the Todo screen),
- * Upcoming, Reporting, Sticky (the sticky note wall, while it's hidden: see FEATURES), and
- * Profile. Today, Upcoming and Reporting are the web app's pages, in its order. The open tab is
- * dark, the rest gray. Adding a todo is the round button floating over Today and Upcoming
- * (src/components/AddTodoFab.tsx).
+ * Bottom navbar, evenly spaced, each an icon with its name under it: Overview, Today (the Todo
+ * screen), Upcoming, Reporting, Sticky (the sticky note wall), and Profile. Upcoming and Sticky
+ * are hidden for now (see FEATURES). Overview to Reporting are the web app's pages, in its order.
+ * The open tab is dark, the rest gray. Adding a todo is the round button floating over Overview,
+ * Today and Upcoming (src/components/AddTodoFab.tsx).
  */
 export function BottomNavBar({ state, emitter, navigateToTab, insets }: BottomTabBarProps) {
   const styles = useStyles();
@@ -95,8 +100,9 @@ export function BottomNavBar({ state, emitter, navigateToTab, insets }: BottomTa
   return (
     <View style={[styles.bar, { paddingBottom: insets.bottom }]}>
       <View style={styles.row}>
+        {renderTab('overview')}
         {renderTab('index')}
-        {renderTab('upcoming')}
+        {FEATURES.upcoming ? renderTab('upcoming') : null}
         {renderTab('reporting')}
         {FEATURES.sticky ? renderTab('sticky') : null}
         {renderTab('profile')}

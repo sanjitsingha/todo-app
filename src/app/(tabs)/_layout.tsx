@@ -7,14 +7,18 @@ import { BottomNavBar } from '@/components/BottomNavBar';
 import { NotificationBell } from '@/components/NotificationBell';
 import type { ThemeColors } from '@/constants/theme';
 import { useColors } from '@/hooks/useTheme';
+import { useAuth } from '@/store/auth';
+import { setOpenedFor, useDefaultTab, useOpensOnOverview } from '@/store/defaultTab';
 import { useSelectedDate } from '@/store/selectedDate';
 
 /**
- * The bottom navbar, plus a rule for the tabs as a whole: going to another tab (Upcoming,
- * Reporting, Sticky, Profile) puts the date strip back on today, so the Todo tab always comes back to today.
+ * The bottom navbar, plus two rules for the tabs as a whole. Going to another tab (Overview,
+ * Upcoming, Reporting, Sticky, Profile) puts the date strip back on today, so the Todo tab
+ * always comes back to today.
  * Sheets opened on top of the Todo tab (add, todo details) aren't tabs, so they keep the day
  * you were on. It's done on the way out, so the strip is already on today when the Todo tab
- * shows again.
+ * shows again. And once the tab the app opens on is up, it's noted
+ * (src/store/defaultTab.ts), so Today doesn't send you on to Overview again.
  */
 function TabBar(props: BottomTabBarProps) {
   const { selectDate, todayKey } = useSelectedDate();
@@ -23,6 +27,14 @@ function TabBar(props: BottomTabBarProps) {
   useEffect(() => {
     if (activeTab !== 'index') selectDate(todayKey);
   }, [activeTab, selectDate, todayKey]);
+
+  const { user } = useAuth();
+  const userId = user?.id ?? null;
+  const opensOnOverview = useOpensOnOverview(userId);
+
+  useEffect(() => {
+    if (userId && (activeTab !== 'index' || !opensOnOverview)) setOpenedFor(userId);
+  }, [userId, activeTab, opensOnOverview]);
 
   return <BottomNavBar {...props} />;
 }
@@ -50,15 +62,33 @@ export default function TabsLayout() {
   const colors = useColors();
   const page = useMemo(() => pageOptions(colors), [colors]);
   const grayPage = useMemo(() => pageOptions(colors, true), [colors]);
+  const { user } = useAuth();
+  const opensOn = useDefaultTab(user?.id ?? null);
+
+  // The Todo screen draws its own date header (src/components/DateHeader.tsx).
+  const today = (
+    <Tabs.Screen key="index" name="index" options={{ title: 'Today', headerShown: false }} />
+  );
+  // Where your todos stand, as on the web app, on a white page. No header: its sentence is at the
+  // top.
+  const overview = (
+    <Tabs.Screen
+      key="overview"
+      name="overview"
+      options={{ title: 'Overview', ...page, headerShown: false }}
+    />
+  );
 
   return (
     <Tabs
       tabBar={(props) => <TabBar {...props} />}
       screenOptions={{ sceneStyle: { backgroundColor: colors.background } }}
     >
-      {/* The Todo screen draws its own date header (src/components/DateHeader.tsx). */}
-      <Tabs.Screen name="index" options={{ title: 'Today', headerShown: false }} />
-      {/* Every open todo due after today, by day, as on the web app, on a white page. */}
+      {/* Back goes to the first tab here, then leaves the app, so the tab it opens on is first.
+          (The navbar has an order of its own.) */}
+      {opensOn === 'overview' ? [overview, today] : [today, overview]}
+      {/* Every open todo due after today, by day, as on the web app, on a white page. Hidden for
+          now: no tab in the bar until FEATURES.upcoming is turned on. */}
       <Tabs.Screen name="upcoming" options={{ title: 'Upcoming', ...page }} />
       {/* A log of what happened to your todos, as on the web app, on a white page. */}
       <Tabs.Screen name="reporting" options={{ title: 'Reporting', ...page }} />
