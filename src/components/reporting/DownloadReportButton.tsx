@@ -17,14 +17,17 @@ import { canExportPdf, reportFileName, shareReportPdf } from '@/lib/reportPdf';
 const ICON_SIZE = 16;
 
 /**
- * Export: makes a PDF of what the filters show, every row of it, and opens the share sheet to
- * save or send it (src/lib/reportPdf.ts). A spinner in place of the icon while it's being made.
+ * Export, at the right of the Reporting tab's header: makes a PDF of what the filters show, every
+ * row of it, and opens the share sheet to save or send it (src/lib/reportPdf.ts). Its first line
+ * under the title says who it's for and what the filters are set to: the actions, the dates,
+ * and the categories, when they're picked. A spinner in place of the icon while it's being made.
  * On a build from before 1.2.0, which can't make PDFs (it got this screen over the air), it
  * says to install the latest version instead.
  */
 export function DownloadReportButton({
   events,
   types,
+  categoryNames,
   date,
   today,
   person,
@@ -33,6 +36,8 @@ export function DownloadReportButton({
 }: {
   events: readonly ActivityEvent[];
   types: readonly ReportType[];
+  /** The categories picked in the filter, or undefined when it lets every one through. */
+  categoryNames?: readonly string[];
   date: DateChoice;
   today: DateKey;
   /** The signed-in person's name, or their email. */
@@ -66,7 +71,12 @@ export function DownloadReportButton({
         today,
         title: 'Reporting',
         details: [
-          [person, actions, dateChoiceSummary(date, today)].join(' · '),
+          [
+            person,
+            actions,
+            dateChoiceSummary(date, today),
+            ...(categoryNames ? [categoryNames.join(', ')] : []),
+          ].join(' · '),
           `Downloaded ${formatLongDate(toDateKey(now))}, ${time}`,
         ],
         initial,
@@ -102,10 +112,11 @@ export function DownloadReportButton({
 }
 
 const useStyles = createThemedStyles((colors) => ({
-  // The height of the filter buttons beside it, and like them just its icon and text, with a
-  // shade only while pressed.
+  // The height of the filter buttons, and like them just its icon and text, with a shade only
+  // while pressed. Its text ends 16pt from the edge, where Profile's bell does.
   button: {
     height: 36,
+    marginEnd: 4,
     flexDirection: 'row',
     alignItems: 'center',
     gap: 6,

@@ -4,6 +4,8 @@ import { useEffect, useRef, useState } from 'react';
 import { Platform, Pressable, Text, TextInput, View, type TextInputInstance } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
+import { CategoryChip } from '@/components/CategoryChip';
+import { CategoryField } from '@/components/CategoryField';
 import { DueDateField } from '@/components/DueDateField';
 import { DurationField } from '@/components/DurationField';
 import { PriorityField } from '@/components/PriorityField';
@@ -12,14 +14,17 @@ import { SheetGrabber } from '@/components/SheetGrabber';
 import { createThemedStyles, useColors } from '@/hooks/useTheme';
 import { parseDurationParam } from '@/lib/addSheetParams';
 import { isDateKey, isTimeKey } from '@/lib/dates';
+import { useAuth } from '@/store/auth';
+import { setTodoCategory, useCategories } from '@/store/categories';
 import { useSelectedDate } from '@/store/selectedDate';
 import { useTodos, type Priority } from '@/store/todos';
 
 /**
  * Bottom sheet for adding a todo (presented as a form sheet, see src/app/_layout.tsx).
- * Opens at 60% height and can be dragged to full screen. The form stays at the top, so it's
- * all visible at the starting height (on Android the content is laid out at full height either
- * way).
+ * Opens tall enough for the whole form (addSheetHeight there) and can be dragged to full
+ * screen. The form stays at the top, so it's all visible at the starting height (on Android the
+ * content is laid out at full height either way). The picked category shows as a chip above the
+ * name, where every line of the name starts at the left, as on the web app.
  */
 export default function AddTodoScreen() {
   const styles = useStyles();
@@ -27,6 +32,9 @@ export default function AddTodoScreen() {
   const router = useRouter();
   const insets = useSafeAreaInsets();
   const { addTodo } = useTodos();
+  const { user } = useAuth();
+  const userId = user?.id ?? null;
+  const categories = useCategories(userId);
   const { todayKey, selectedDate, selectDate } = useSelectedDate();
   const navigation = useNavigation<NativeStackNavigationProp<Record<string, object | undefined>>>();
   const titleRef = useRef<TextInputInstance>(null);
@@ -49,6 +57,9 @@ export default function AddTodoScreen() {
   const [title, setTitle] = useState('');
   const [description, setDescription] = useState('');
   const [priority, setPriority] = useState<Priority>('medium');
+  const [categoryId, setCategoryId] = useState<string | null>(null);
+  // Found each time, so one deleted meanwhile isn't kept.
+  const category = categories.find(({ id }) => id === categoryId);
   // Start on the day picked in the date strip, or today if that day is already past.
   const [initialDueDate] = useState(() => (selectedDate < todayKey ? todayKey : selectedDate));
   // Set by the due-date, reminder and duration sheets (src/app/due-date.tsx,
@@ -75,7 +86,7 @@ export default function AddTodoScreen() {
 
   const handleAdd = () => {
     if (!canAdd) return;
-    addTodo({
+    const id = addTodo({
       title: title.trim(),
       description: description.trim() || undefined,
       dueDate,
@@ -84,6 +95,7 @@ export default function AddTodoScreen() {
       duration,
       priority,
     });
+    if (userId && category) setTodoCategory(userId, id, category.id);
     // Show the todo's day, so the new todo is visible in the list right away.
     selectDate(dueDate);
     router.back();
@@ -98,6 +110,12 @@ export default function AddTodoScreen() {
 
       {/* Name and description sit close together, as one block. */}
       <View>
+        {/* Hidden from screen readers: the Category row says it. */}
+        {category ? (
+          <View style={styles.nameChip} aria-hidden>
+            <CategoryChip name={category.name} color={category.color} />
+          </View>
+        ) : null}
         {/* Multiline only so a long name wraps onto the next line: Enter still moves on to
             the description instead of adding a line break, and pasted line breaks become spaces. */}
         <TextInput
@@ -143,6 +161,8 @@ export default function AddTodoScreen() {
       />
 
       <PriorityField value={priority} onChange={setPriority} />
+
+      <CategoryField categories={categories} value={category?.id ?? null} onChange={setCategoryId} />
 
       <DurationField
         value={duration}
@@ -192,6 +212,11 @@ const useStyles = createThemedStyles((colors) => ({
     outlineStyle: 'solid',
     outlineWidth: 0,
     color: colors.text,
+  },
+  // The picked category, on its own line above the name: a text field can't start its first
+  // line after a chip, so this way every line of the name starts at the left.
+  nameChip: {
+    paddingTop: 8,
   },
   // The todo name reads as the sheet's title. Grows a line at a time as the name wraps.
   title: {

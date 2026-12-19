@@ -67,7 +67,8 @@ export type TodoChanges = Partial<NewTodo>;
 
 type TodosValue = {
   todos: Todo[];
-  addTodo: (todo: NewTodo) => void;
+  /** Adds a todo and gives back its id. */
+  addTodo: (todo: NewTodo) => string;
   updateTodo: (id: string, changes: TodoChanges) => void;
   toggleTodo: (id: string) => void;
   deleteTodo: (id: string) => void;
@@ -231,12 +232,14 @@ function changed(todo: Todo): Todo {
   return { ...todo, unsynced: true, updatedAt: Date.now() };
 }
 
-function addTodo(todo: NewTodo) {
+function addTodo(todo: NewTodo): string {
   const now = Date.now();
+  const id = createId();
   updateTodos((current) => [
     ...current,
-    { ...todo, id: createId(), completed: false, createdAt: now, unsynced: true, updatedAt: now },
+    { ...todo, id, completed: false, createdAt: now, unsynced: true, updatedAt: now },
   ]);
+  return id;
 }
 
 function updateTodo(id: string, changes: TodoChanges) {

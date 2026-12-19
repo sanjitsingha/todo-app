@@ -13,6 +13,8 @@ import { setHideCompleted, useHideCompleted } from '@/store/hideCompleted';
  *   this phone for each account (src/store/defaultTab.ts).
  * - Hide completed todos: leaves the done ones out of Today, in the list and the timeline. Kept
  *   on this phone (src/store/hideCompleted.ts).
+ * - Category: opens the Category page (src/app/categories.tsx), to make, edit and delete the
+ *   categories todos can go in.
  * - Recently deleted: opens its page (src/app/recently-deleted.tsx).
  */
 export default function GeneralScreen() {
@@ -35,6 +37,11 @@ export default function GeneralScreen() {
         description="Todos you’ve marked as done don’t show on Today, on this phone. Reporting still shows them."
         value={hideCompleted}
         onChange={setHideCompleted}
+      />
+      <LinkRow
+        title="Category"
+        description="Organize your todos by category."
+        onPress={() => router.push('/categories')}
       />
       <LinkRow
         title="Recently deleted"

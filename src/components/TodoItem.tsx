@@ -2,12 +2,16 @@ import Ionicons from '@expo/vector-icons/Ionicons';
 import { useRouter } from 'expo-router';
 import { Platform, Pressable, StyleSheet, Text, View } from 'react-native';
 
+import { CategoryChip } from '@/components/CategoryChip';
 import { DueDateChip, dueLabel, priorityOf } from '@/components/TodoChips';
 import { createThemedStyles, useColors } from '@/hooks/useTheme';
+import { useAuth } from '@/store/auth';
+import { useCategoryOf } from '@/store/categories';
 import { useTodos, type Todo } from '@/store/todos';
 
 /**
- * One todo in the list: rounded-square checkbox, title, and due date (and time) below it in gray.
+ * One todo in the list: rounded-square checkbox, title, and due date (and time) below it in gray,
+ * then its category's chip, if it's in one.
  * The card has no background (a block on the timeline does): the checkbox's outline shows the
  * priority, in its color. Done todos are gray, with the box filled in the Dooist orange. Tapping
  * the row opens the todo's details sheet (src/app/todo/[id].tsx), which also shows the
@@ -19,6 +23,8 @@ export function TodoItem({ todo }: { todo: Todo }) {
   const router = useRouter();
   const { toggleTodo } = useTodos();
   const priority = priorityOf(todo, colors);
+  const { user } = useAuth();
+  const category = useCategoryOf(user?.id ?? null)(todo.id);
 
   return (
     <View style={styles.row}>
@@ -33,9 +39,9 @@ export function TodoItem({ todo }: { todo: Todo }) {
         ]}
         android_ripple={{ color: colors.ripple }}
         accessibilityRole="button"
-        accessibilityLabel={`${todo.title}, ${dueLabel(todo)}, ${priority.label} priority${
-          todo.completed ? ', done' : ''
-        }`}
+        accessibilityLabel={`${todo.title}, ${dueLabel(todo)}, ${
+          category ? `${category.name}, ` : ''
+        }${priority.label} priority${todo.completed ? ', done' : ''}`}
         accessibilityHint="Opens the todo's details"
       />
 
@@ -63,9 +69,17 @@ export function TodoItem({ todo }: { todo: Todo }) {
           {todo.title}
         </Text>
 
-        {/* The checkbox shows the priority, so just the due date here. */}
+        {/* The checkbox shows the priority, so just the due date here, and the category. */}
         <View style={styles.meta}>
           <DueDateChip todo={todo} muted />
+          {category ? (
+            <CategoryChip
+              name={category.name}
+              color={category.color}
+              size="small"
+              style={styles.category}
+            />
+          ) : null}
         </View>
       </View>
     </View>
@@ -137,5 +151,9 @@ const useStyles = createThemedStyles((colors) => ({
     alignItems: 'center',
     gap: 8,
     marginTop: 4,
+  },
+  // Takes the rest of the line at most, so a long name is cut short rather than wrapping alone.
+  category: {
+    flexShrink: 1,
   },
 }));

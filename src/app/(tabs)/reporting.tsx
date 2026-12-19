@@ -1,4 +1,4 @@
-import { useRouter } from 'expo-router';
+import { Tabs, useRouter } from 'expo-router';
 // Just this icon, not the whole icon set.
 import CloudOff from 'lucide-react-native/icons/cloud-off';
 import { useMemo } from 'react';
@@ -12,16 +12,19 @@ import { actionsSummary, isEveryType } from '@/constants/reportTypes';
 import { useActivity } from '@/hooks/useActivity';
 import { createThemedStyles, useColors } from '@/hooks/useTheme';
 import { dateChoiceSummary, matchesDate } from '@/lib/activity';
+import { categoriesSummary, categoryChoice, NO_CATEGORY } from '@/lib/categories';
 import { useAuth } from '@/store/auth';
+import { useCategories, useCategoryOf } from '@/store/categories';
 import { useReportFilters } from '@/store/reportFilters';
 import { useSelectedDate } from '@/store/selectedDate';
 import { useTodos } from '@/store/todos';
 
 /**
  * The Reporting tab, as on the web app: a log of what happened to your todos (added, updated,
- * completed, deleted), by day, newest first. Two filters under the header pick the actions
- * (src/app/report-actions.tsx) and the dates (src/app/report-date.tsx; it starts on today), and
- * the button beside them saves what they show as a PDF. Tapping a row opens its todo, if it's
+ * completed, deleted), by day, newest first. Filters under the header pick the actions
+ * (src/app/report-actions.tsx), the todos' categories (src/app/report-categories.tsx; only once
+ * there are any) and the dates (src/app/report-date.tsx; it starts on today). Export, at the
+ * right of the header, saves what they show as a PDF. Tapping a row opens its todo, if it's
  * still here. Pull down to load it again.
  */
 export default function ReportingScreen() {
@@ -29,20 +32,31 @@ export default function ReportingScreen() {
   const colors = useColors();
   const router = useRouter();
   const { user } = useAuth();
+  const userId = user?.id ?? null;
   const { todayKey } = useSelectedDate();
   const { todos } = useTodos();
-  const { types, date } = useReportFilters();
-  const { events, status, refreshing, refresh } = useActivity(user?.id ?? null);
+  const { types, categoryIds, date } = useReportFilters();
+  const categories = useCategories(userId);
+  const categoryOf = useCategoryOf(userId);
+  const { events, status, refreshing, refresh } = useActivity(userId);
 
   const openable = useMemo(() => new Set(todos.map((todo) => todo.id)), [todos]);
   const everyType = isEveryType(types);
+  const chosenCategories = useMemo(
+    () => categoryChoice(categoryIds, categories),
+    [categoryIds, categories],
+  );
   const shown = useMemo(
     () =>
       events.filter(
         (event) =>
-          (everyType || types.includes(event.kind)) && matchesDate(event.at, date, todayKey),
+          (everyType || types.includes(event.kind)) &&
+          // A deleted todo still matches by the category it was in.
+          (!chosenCategories ||
+            chosenCategories.ids.has(categoryOf(event.todoId)?.id ?? NO_CATEGORY)) &&
+          matchesDate(event.at, date, todayKey),
       ),
-    [events, everyType, types, date, todayKey],
+    [events, everyType, types, chosenCategories, categoryOf, date, todayKey],
   );
 
   // No one's signed in only for a moment, while logging out moves to the login screen.
@@ -72,38 +86,59 @@ export default function ReportingScreen() {
     <ScreenPlaceholder
       icon="time-outline"
       title="No activity found"
-      subtitle="Try a different action or date."
+      subtitle={
+        categories.length > 0
+          ? 'Try a different action, category or date.'
+          : 'Try a different action or date.'
+      }
     />
   );
 
   return (
     <View style={styles.screen}>
+      {/* Export at the right of the header, as on the web app, which leaves the row below to
+          the filters. */}
+      <Tabs.Screen
+        options={{
+          headerRight: () => (
+            <DownloadReportButton
+              events={shown}
+              types={types}
+              categoryNames={chosenCategories?.names}
+              date={date}
+              today={todayKey}
+              person={person}
+              initial={initial}
+              disabled={status === 'loading' || shown.length === 0}
+            />
+          ),
+        }}
+      />
+
       <View style={styles.filters}>
         <FilterButton
           label="Actions to report on"
           summary={actionsSummary(types)}
           onPress={() => router.push('/report-actions')}
         />
+        {/* With no categories made yet, there's nothing to pick. */}
+        {categories.length > 0 ? (
+          <FilterButton
+            label="Categories to report on"
+            summary={categoriesSummary(chosenCategories)}
+            onPress={() => router.push('/report-categories')}
+          />
+        ) : null}
         <FilterButton
           label="Date"
           summary={dateChoiceSummary(date, todayKey)}
           onPress={() => router.push('/report-date')}
         />
-        <View style={styles.spacer} />
-        <DownloadReportButton
-          events={shown}
-          types={types}
-          date={date}
-          today={todayKey}
-          person={person}
-          initial={initial}
-          disabled={status === 'loading' || shown.length === 0}
-        />
       </View>
 
       <ActivityFeed
         // A new filter starts at the top.
-        key={`${types.join()}|${date}`}
+        key={`${types.join()}|${categoryIds.join()}|${date}`}
         events={shown}
         today={todayKey}
         user={user}
@@ -141,10 +176,6 @@ const useStyles = createThemedStyles((colors) => ({
     paddingHorizontal: 6,
     paddingTop: 16,
     paddingBottom: 8,
-  },
-  // Pushes the download button to the right edge.
-  spacer: {
-    flexGrow: 1,
   },
   loading: {
     flex: 1,

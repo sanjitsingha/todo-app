@@ -36,19 +36,39 @@ SplashScreen.preventAutoHideAsync().catch(() => {
 const SPLASH_TIMEOUT_MS = 5000;
 
 /**
- * Room for a todo's details, in points: the name and description (a few lines between them), the
- * Due date, Priority and Reminder rows, the button, and the phone's bar below it.
+ * Room for a todo's details, in points: its category's chip, the name and description (a few
+ * lines between them), the Due date, Priority, Category and Reminder rows, the button, and the
+ * phone's bar below it.
  */
-const TODO_SHEET_ROOM = 500;
+const TODO_SHEET_ROOM = 590;
 
 /**
- * How much of the screen a todo's details start at, from half to nearly all of it. At half on
- * every phone, Reminder was out of sight on many. More for larger text. From the whole screen's
- * height, which the keyboard doesn't change, so the sheet stays put while typing.
+ * Room for the add-todo sheet, in points: the category's chip, once one's picked, the name and
+ * description, the Due date, Priority, Category, Duration and Reminder rows, and the Add button.
+ */
+const ADD_SHEET_ROOM = 570;
+
+/**
+ * How much of the screen a sheet that needs `room` points starts at, from `least` to nearly all
+ * of it. More for larger text. From the whole screen's height, which the keyboard doesn't change,
+ * so the sheet stays put while typing.
+ */
+function sheetHeight(room: number, least: number): number {
+  const scaled = room * Math.max(PixelRatio.getFontScale(), 1);
+  return Math.min(Math.max(scaled / Dimensions.get('screen').height, least), 0.9);
+}
+
+/**
+ * How much of the screen a todo's details start at, from half up. At half on every phone,
+ * Reminder was out of sight on many.
  */
 function todoSheetHeight(): number {
-  const room = TODO_SHEET_ROOM * Math.max(PixelRatio.getFontScale(), 1);
-  return Math.min(Math.max(room / Dimensions.get('screen').height, 0.5), 0.9);
+  return sheetHeight(TODO_SHEET_ROOM, 0.5);
+}
+
+/** How much of the screen the add-todo sheet starts at, from 60% up: tall enough for Add. */
+function addSheetHeight(): number {
+  return sheetHeight(ADD_SHEET_ROOM, 0.6);
 }
 
 export default function RootLayout() {
@@ -189,13 +209,13 @@ function Screens() {
           at / (the Todo tab) showed "Unmatched Route" on a fresh install. */}
       <Stack.Protected guard={signedIn && !resettingPassword} redirectTo="/login">
         <Stack.Screen name="(tabs)" options={{ headerShown: false }} />
-        {/* Starts at 60% height, which fits the whole form down to the Add button (half
-            height cut it off once the Duration row came in); drag up for full screen. */}
+        {/* Starts tall enough for the whole form down to the Add button (addSheetHeight; a
+            fixed 60% cut it off once the Category row came in); drag up for full screen. */}
         <Stack.Screen
           name="add"
           options={{
             presentation: 'formSheet',
-            sheetAllowedDetents: [0.6, 1],
+            sheetAllowedDetents: [addSheetHeight(), 1],
             sheetGrabberVisible: true,
             sheetCornerRadius: 24,
             headerShown: false,
@@ -269,8 +289,8 @@ function Screens() {
         <Stack.Screen name="notifications" options={pageOptions('Notifications')} />
         {/* Opened from Profile: Avatar, Name, Email, Password, Delete account. */}
         <Stack.Screen name="account" options={pageOptions('Account')} />
-        {/* Opened from Profile: Default tab to open, Hide completed todos, and Recently
-            deleted. */}
+        {/* Opened from Profile: Default tab to open, Hide completed todos, Category and
+            Recently deleted. */}
         <Stack.Screen name="general" options={pageOptions('General')} />
         {/* Opened from General: Overview or Today. Just as tall as its options. */}
         <Stack.Screen
@@ -285,6 +305,11 @@ function Screens() {
         />
         {/* Opened from General: todos deleted in the last 30 days, each with Restore. */}
         <Stack.Screen name="recently-deleted" options={pageOptions('Recently deleted')} />
+        {/* Opened from General: the categories, with Add in the header (the page draws it). */}
+        <Stack.Screen name="categories" options={pageOptions('Category')} />
+        {/* Opened from Category's Add, or a category's Edit: its name, description and color.
+            The page sets its title, New category or Edit category. */}
+        <Stack.Screen name="category" options={pageOptions('New category')} />
         {/* Opened from Profile: Google Calendar's account, Events and Todo sync. */}
         <Stack.Screen name="calendar" options={pageOptions('Calendar')} />
         {/* Opened from Profile: other apps Dooist works with, like the web app's
@@ -335,6 +360,18 @@ function Screens() {
             as tall as its rows. */}
         <Stack.Screen
           name="report-actions"
+          options={{
+            presentation: 'formSheet',
+            sheetAllowedDetents: 'fitToContents',
+            sheetGrabberVisible: true,
+            sheetCornerRadius: 24,
+            headerShown: false,
+          }}
+        />
+        {/* Opened from the Reporting tab's Category filter: a checkbox for No category and
+            each category. Just as tall as its rows, up to most of the screen. */}
+        <Stack.Screen
+          name="report-categories"
           options={{
             presentation: 'formSheet',
             sheetAllowedDetents: 'fitToContents',

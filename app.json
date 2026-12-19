@@ -57,13 +57,12 @@
         "projectId": "99e3ec8d-bc4f-4576-9a39-3921efa69e54"
       },
       "release": {
-        "version": "1.2.4",
+        "version": "1.2.5",
         "notes": [
-          "New Overview tab: today's date and a short summary, then open todos left over from earlier days and the ones coming up by the weekend.",
-          "Pick which tab the app opens on: Profile > General > Default tab to open.",
-          "Recently deleted has its own page now, in Profile > General.",
-          "Plainer todos in lists: the checkbox shows the priority, and the due date is in gray.",
-          "A todo's details open tall enough to show the Reminder row."
+          "Categories: make them in Profile > General > Category, each with a name, a color and, if you like, a description.",
+          "Put a todo in a category when you add it, or later in its details. It shows as a chip above the todo's name, in your lists and on the timeline.",
+          "Reporting has a Category filter, to see just the todos in the categories you pick.",
+          "Export on Reporting has moved to the top right."
         ]
       }
     },

@@ -19,10 +19,13 @@ import Animated, {
 import { scheduleOnRN, scheduleOnUI } from 'react-native-worklets';
 
 import { FAB_CLEARANCE } from '@/components/AddTodoFab';
+import { CategoryChip } from '@/components/CategoryChip';
 import { priorityOf } from '@/components/TodoChips';
 import { createThemedStyles, useColors } from '@/hooks/useTheme';
 import { useNow } from '@/hooks/useNow';
 import { formatTime, toDateKey, toDayMinutes, type DateKey } from '@/lib/dates';
+import { useAuth } from '@/store/auth';
+import { useCategoryOf } from '@/store/categories';
 import type { Todo } from '@/store/todos';
 
 /**
@@ -470,9 +473,10 @@ function NowLine({ minutes, hourHeight }: { minutes: number; hourHeight: SharedV
 
 /**
  * One todo on the timeline: a box tinted by priority, with the title in full (it wraps) in a
- * deep shade of the same color. Done todos are gray. `fill` stretches it to its block;
- * `showTime` puts the time on the right. `onContentHeight` reports how tall the title and time
- * are.
+ * deep shade of the same color, and its category's chip on the line under it, as on the web
+ * app. Done todos are gray. `fill` stretches it to its block; `showTime` puts the time on the
+ * right. `onContentHeight` reports how tall the title, category and time are, so the block
+ * grows to fit them.
  */
 function TimelineChip({
   todo,
@@ -490,6 +494,8 @@ function TimelineChip({
   const styles = useStyles();
   const priority = priorityOf(todo, useColors());
   const time = showTime && todo.dueTime ? formatTime(todo.dueTime) : null;
+  const { user } = useAuth();
+  const category = useCategoryOf(user?.id ?? null)(todo.id);
 
   return (
     <Pressable
@@ -501,9 +507,9 @@ function TimelineChip({
         pressed && styles.chipPressed,
       ]}
       accessibilityRole="button"
-      accessibilityLabel={`${todo.title}${time ? `, ${time}` : ''}, ${priority.label} priority${
-        todo.completed ? ', done' : ''
-      }`}
+      accessibilityLabel={`${todo.title}${time ? `, ${time}` : ''}${
+        category ? `, ${category.name}` : ''
+      }, ${priority.label} priority${todo.completed ? ', done' : ''}`}
       accessibilityHint="Opens the todo's details"
     >
       <View
@@ -514,15 +520,25 @@ function TimelineChip({
             : undefined
         }
       >
-        <Text
-          style={[
-            styles.chipText,
-            styles.chipTitle,
-            todo.completed ? styles.chipTitleCompleted : { color: priority.deep },
-          ]}
-        >
-          {todo.title}
-        </Text>
+        <View style={styles.chipMain}>
+          <Text
+            style={[
+              styles.chipText,
+              styles.chipTitle,
+              todo.completed ? styles.chipTitleCompleted : { color: priority.deep },
+            ]}
+          >
+            {todo.title}
+          </Text>
+          {category ? (
+            <CategoryChip
+              name={category.name}
+              color={category.color}
+              size="small"
+              style={styles.chipCategory}
+            />
+          ) : null}
+        </View>
         {time ? (
           <Text
             style={[styles.chipText, styles.chipTime, !todo.completed && { color: priority.deep }]}
@@ -638,8 +654,14 @@ const useStyles = createThemedStyles((colors) => ({
   chipText: {
     lineHeight: 18,
   },
-  chipTitle: {
+  // The title, and the category under it, taking the room left of the time.
+  chipMain: {
     flex: 1,
+  },
+  chipCategory: {
+    marginTop: 3,
+  },
+  chipTitle: {
     fontSize: 14,
     fontWeight: '600',
     color: colors.text,

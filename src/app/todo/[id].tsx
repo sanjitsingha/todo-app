@@ -14,6 +14,8 @@ import {
 } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
+import { CategoryChip } from '@/components/CategoryChip';
+import { CategoryField } from '@/components/CategoryField';
 import { OverflowMenu, type OverflowAction } from '@/components/OverflowMenu';
 import { PriorityField } from '@/components/PriorityField';
 import { SheetGrabber } from '@/components/SheetGrabber';
@@ -21,14 +23,17 @@ import { DueDateChip, dueLabel, ReminderChip } from '@/components/TodoChips';
 import { createThemedStyles, useColors } from '@/hooks/useTheme';
 import { useToday } from '@/hooks/useToday';
 import { addDays, formatTime, toDateKey } from '@/lib/dates';
+import { useAuth } from '@/store/auth';
+import { setTodoCategory, useCategories, useCategoryOf } from '@/store/categories';
 import { useTodos, type Todo } from '@/store/todos';
 
 /**
  * Bottom sheet with a todo's details, opened by tapping it in the list (presented as a form
  * sheet, see src/app/_layout.tsx). Everything in it can be changed in place, with no separate
  * edit mode: tap the name or description to type, tap Due date or Reminder for their sheets
- * (which save to this todo and come back here), or tap a priority. The button at the bottom
- * marks it done (or not done) and closes the sheet. The ⋮ beside the name has Move to tomorrow
+ * (which save to this todo and come back here), tap a priority, or pick a category (shown as a
+ * chip above the name, as the add sheet shows it). The button at the bottom marks it done (or
+ * not done) and closes the sheet. The ⋮ beside the name has Move to tomorrow
  * (for a todo still to do that's due today or overdue) and Delete, which asks first; as in the
  * web app.
  */
@@ -40,10 +45,15 @@ export default function TodoDetailsScreen() {
   const today = useToday();
   const { id } = useLocalSearchParams<{ id: string }>();
   const { todos, updateTodo, toggleTodo, deleteTodo } = useTodos();
+  const { user } = useAuth();
+  const userId = user?.id ?? null;
+  const categories = useCategories(userId);
+  const categoryOf = useCategoryOf(userId);
   // While the sheet slides away after the button is pressed, it keeps showing the todo as it
   // was, instead of flipping to the new state on the way out.
   const [closingWith, setClosingWith] = useState<Todo | null>(null);
   const todo = closingWith ?? todos.find((item) => item.id === id);
+  const category = todo ? categoryOf(todo.id) : undefined;
 
   // A name can't be emptied: clearing it and leaving the field puts the old one back.
   const title = useDraft(todo?.title ?? '', (text) => {
@@ -151,29 +161,35 @@ export default function TodoDetailsScreen() {
 
       {/* The name, with the ⋮ at its right. */}
       <View style={styles.titleRow}>
-        {/* Looks like plain text until tapped. Multiline only so a long name wraps: Enter
-            finishes editing, and pasted line breaks become spaces. */}
-        <TextInput
-          style={[
-            styles.input,
-            styles.title,
-            styles.titleInput,
-            todo.completed && styles.titleCompleted,
-          ]}
-          {...title}
-          placeholder="Todo name"
-          placeholderTextColor={colors.textMuted}
-          maxLength={120}
-          multiline
-          // Just the line cursor: hides the drop-shaped handle Android puts under it.
-          selectionHandleColor="transparent"
-          returnKeyType="done"
-          submitBehavior="blurAndSubmit"
-          // Web ignores submitBehavior; this is what makes Enter finish there.
-          blurOnSubmit={Platform.OS === 'web'}
-          accessibilityLabel="Todo name"
-          accessibilityHint="Edits the name"
-        />
+        <View style={styles.titleColumn}>
+          {/* On its own line above the name, as in the add sheet. Hidden from screen readers:
+              the Category row says it. */}
+          {category ? (
+            <View style={styles.nameChip} aria-hidden>
+              <CategoryChip name={category.name} color={category.color} />
+            </View>
+          ) : null}
+          {/* Looks like plain text until tapped. Multiline only so a long name wraps: Enter
+              finishes editing, and pasted line breaks become spaces. */}
+          <TextInput
+            style={[styles.input, styles.title, todo.completed && styles.titleCompleted]}
+            {...title}
+            placeholder="Todo name"
+            placeholderTextColor={colors.textMuted}
+            maxLength={120}
+            multiline
+            // Just the line cursor: hides the drop-shaped handle Android puts under it.
+            selectionHandleColor="transparent"
+            returnKeyType="done"
+            submitBehavior="blurAndSubmit"
+            // Web ignores submitBehavior; this is what makes Enter finish there.
+            blurOnSubmit={Platform.OS === 'web'}
+            accessibilityLabel="Todo name"
+            accessibilityHint="Edits the name"
+          />
+        </View>
+        {/* Lined up with the first line, the chip's or the name's: both are centered 22pt
+            down (see styles.menu). */}
         <View style={styles.menu}>
           <OverflowMenu accessibilityLabel="Todo options" actions={menuActions} />
         </View>
@@ -205,6 +221,14 @@ export default function TodoDetailsScreen() {
       <PriorityField
         value={todo.priority}
         onChange={(priority) => updateTodo(todo.id, { priority })}
+      />
+      {/* Saved as soon as it's picked, like the priority. */}
+      <CategoryField
+        categories={categories}
+        value={category?.id ?? null}
+        onChange={(categoryId) => {
+          if (userId) setTodoCategory(userId, todo.id, categoryId);
+        }}
       />
       <DetailRow
         icon="notifications-outline"
@@ -363,8 +387,14 @@ const useStyles = createThemedStyles((colors) => ({
     gap: 12,
   },
   // Takes the row, so a long name wraps before the ⋮.
-  titleInput: {
+  titleColumn: {
     flex: 1,
+  },
+  // The category chip, on its own line above the name: a text field can't start its first line
+  // after a chip, so this way every line of the name starts at the left. 28pt tall, centered
+  // 22pt down, like the name's first line.
+  nameChip: {
+    paddingTop: 8,
   },
   // Lined up with the name's first line: its top padding (8), plus half its line height (14),
   // less half the button. Pulled right by the button's padding, so the icon meets the edge.
