@@ -15,7 +15,7 @@ import { createThemedStyles, useColors } from '@/hooks/useTheme';
 import { parseDurationParam } from '@/lib/addSheetParams';
 import { isDateKey, isTimeKey } from '@/lib/dates';
 import { useAuth } from '@/store/auth';
-import { setTodoCategory, useCategories } from '@/store/categories';
+import { useCategories } from '@/store/categories';
 import { useSelectedDate } from '@/store/selectedDate';
 import { useTodos, type Priority } from '@/store/todos';
 
@@ -86,7 +86,7 @@ export default function AddTodoScreen() {
 
   const handleAdd = () => {
     if (!canAdd) return;
-    const id = addTodo({
+    addTodo({
       title: title.trim(),
       description: description.trim() || undefined,
       dueDate,
@@ -94,8 +94,8 @@ export default function AddTodoScreen() {
       reminderTime,
       duration,
       priority,
+      categoryId: category?.id,
     });
-    if (userId && category) setTodoCategory(userId, id, category.id);
     // Show the todo's day, so the new todo is visible in the list right away.
     selectDate(dueDate);
     router.back();

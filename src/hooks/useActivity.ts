@@ -7,7 +7,7 @@ import { useTodos } from '@/store/todos';
 
 /** Rows asked for in one request. */
 const PAGE_SIZE = 500;
-const COLUMNS = 'id,title,created_at,updated_at,completed,completed_at,deleted_at';
+const COLUMNS = 'id,title,created_at,updated_at,completed,completed_at,deleted_at,category_id';
 /**
  * After a change on the phone, how long to wait before asking the account again: long enough
  * for the change to be sent (src/components/CloudSync.tsx waits 1.5 s, then sends it).

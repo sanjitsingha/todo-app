@@ -57,12 +57,11 @@
         "projectId": "99e3ec8d-bc4f-4576-9a39-3921efa69e54"
       },
       "release": {
-        "version": "1.2.5",
+        "version": "1.2.6",
         "notes": [
-          "Categories: make them in Profile > General > Category, each with a name, a color and, if you like, a description.",
-          "Put a todo in a category when you add it, or later in its details. It shows as a chip above the todo's name, in your lists and on the timeline.",
-          "Reporting has a Category filter, to see just the todos in the categories you pick.",
-          "Export on Reporting has moved to the top right."
+          "Categories now sync with your account, so they're the same here and in the web app. Make, change or delete one on either, and it changes on the other too.",
+          "A todo's category syncs as well: put it in a category on your phone and it's in that category on the web.",
+          "The categories you made on this phone move to your account the first time it syncs. One with the same name as a category from the web becomes that one, todos and all."
         ]
       }
     },

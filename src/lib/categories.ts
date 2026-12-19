@@ -1,8 +1,10 @@
 /**
  * Categories, as in the web app (lib/categories.ts there): a name, which can have emoji in it,
  * what it's for if the person said, and a color. The same presets and rules, so the two read
- * alike, though each keeps its own for now (src/store/categories.ts).
+ * alike. Both keep them in the account (src/store/categories.ts, src/lib/categorySync.ts).
  */
+
+import type { CategoryInsert, CategoryRow } from '@/lib/database.types';
 
 /** The colors a category can have, in mid tones. The values are what's saved, so keep them. */
 export const CATEGORY_COLORS = [
@@ -201,6 +203,40 @@ export function parseCategories(saved: unknown): Category[] {
       },
     ];
   });
+}
+
+/** For matching categories by name, the way a name is checked for being taken. */
+export function categoryNameKey(name: string): string {
+  return name.trim().toLocaleLowerCase();
+}
+
+/** The account's categories as the app shows them, any odd color made safe. */
+export function fromCategoryRows(rows: readonly CategoryRow[]): Category[] {
+  return parseCategories(
+    rows.map((row) => ({
+      id: row.id,
+      name: row.name,
+      description: row.description,
+      color: row.color,
+      createdAt: Date.parse(row.created_at),
+    })),
+  );
+}
+
+/** A category as the account keeps it, cut to what the database takes. */
+export function toCategoryRow(category: Category, userId: string): CategoryInsert {
+  return {
+    id: category.id,
+    user_id: userId,
+    name: category.name.trim(),
+    // By code point, as the database counts, so an emoji isn't cut in two.
+    description: Array.from(category.description.trim())
+      .slice(0, MAX_CATEGORY_DESCRIPTION_LENGTH)
+      .join(''),
+    color: category.color,
+    created_at: new Date(category.createdAt > 0 ? category.createdAt : Date.now()).toISOString(),
+    deleted_at: null,
+  };
 }
 
 /** Stands for the todos in no category in Reporting's Category filter. Not a category id. */

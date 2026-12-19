@@ -1,7 +1,7 @@
 /**
  * The app's tables in Supabase, as the client sees them. Written to match
  * supabase/migrations (20261117120000_todos_and_settings.sql, 20261119120000_google_calendar.sql,
- * 20261124120000_feedback.sql);
+ * 20261124120000_feedback.sql, 20261219120000_categories.sql);
  * keep them in step. Timestamps come back as ISO strings, dates as "YYYY-MM-DD", times of day
  * as "HH:mm". The Google token tables there are server only, so they aren't here.
  */
@@ -26,10 +26,27 @@ export type TodoRow = {
   created_at: string;
   updated_at: string;
   deleted_at: string | null;
+  /** One of the user's categories, or null for none. A deleted or missing one counts as none. */
+  category_id: string | null;
 };
 
 /** `updated_at` is stamped by the server on every write. */
 export type TodoInsert = Omit<TodoRow, 'updated_at'> & { updated_at?: string };
+
+/** A category todos can be put in, made here or on the web app. */
+export type CategoryRow = {
+  id: string;
+  user_id: string;
+  name: string;
+  description: string;
+  /** A preset's name, like 'orange', or a custom color as '#rrggbb'. */
+  color: string;
+  created_at: string;
+  updated_at: string;
+  deleted_at: string | null;
+};
+
+export type CategoryInsert = Omit<CategoryRow, 'updated_at'> & { updated_at?: string };
 
 export type UserSettingsRow = {
   user_id: string;
@@ -86,6 +103,12 @@ export type Database = {
         Row: TodoRow;
         Insert: TodoInsert;
         Update: Partial<TodoInsert>;
+        Relationships: [];
+      };
+      categories: {
+        Row: CategoryRow;
+        Insert: CategoryInsert;
+        Update: Partial<CategoryInsert>;
         Relationships: [];
       };
       user_settings: {

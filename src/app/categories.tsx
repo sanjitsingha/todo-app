@@ -49,8 +49,8 @@ function CategoryRow({
 /**
  * The Category page, opened from General, as the web app's Settings › General › Category: the
  * categories made so far, oldest first, each with Edit and Delete in its ⋮, and Add in the header.
- * Add and Edit open the category's own page (src/app/category.tsx). Kept on this phone per
- * account (src/store/categories.ts).
+ * Add and Edit open the category's own page (src/app/category.tsx). Kept on the phone and
+ * synced with the account, so they're the same as the web app's (src/store/categories.ts).
  */
 export default function CategoriesScreen() {
   const styles = useStyles();
@@ -65,7 +65,7 @@ export default function CategoriesScreen() {
   const confirmDelete = (category: Category) => {
     Alert.alert(
       `Delete “${category.name}”?`,
-      'Its todos stay, with no category.',
+      'It’s deleted in the web app too. Its todos stay, with no category.',
       [
         { text: 'Cancel', style: 'cancel' },
         {
@@ -113,7 +113,7 @@ export default function CategoriesScreen() {
         ListHeaderComponent={
           <Text style={styles.intro}>
             Organize your todos by category: pick one when you add a todo, or in its details.
-            Kept on this phone for now, apart from the web app’s.
+            They’re the same here and in the web app.
           </Text>
         }
         ListEmptyComponent={<Text style={styles.message}>No categories yet.</Text>}

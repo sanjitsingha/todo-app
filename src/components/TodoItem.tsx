@@ -24,7 +24,7 @@ export function TodoItem({ todo }: { todo: Todo }) {
   const { toggleTodo } = useTodos();
   const priority = priorityOf(todo, colors);
   const { user } = useAuth();
-  const category = useCategoryOf(user?.id ?? null)(todo.id);
+  const category = useCategoryOf(user?.id ?? null)(todo);
 
   return (
     <View style={styles.row}>

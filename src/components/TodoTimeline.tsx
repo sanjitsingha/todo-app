@@ -495,7 +495,7 @@ function TimelineChip({
   const priority = priorityOf(todo, useColors());
   const time = showTime && todo.dueTime ? formatTime(todo.dueTime) : null;
   const { user } = useAuth();
-  const category = useCategoryOf(user?.id ?? null)(todo.id);
+  const category = useCategoryOf(user?.id ?? null)(todo);
 
   return (
     <Pressable

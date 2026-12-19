@@ -42,6 +42,7 @@ function toRow(todo: Todo, userId: string): TodoInsert {
         : null,
     created_at: new Date(createdAt).toISOString(),
     deleted_at: null,
+    category_id: todo.categoryId ?? null,
   };
 }
 
@@ -59,6 +60,7 @@ export function fromRow(row: TodoRow): Todo {
     completed: row.completed,
     completedAt: row.completed_at ? Date.parse(row.completed_at) : undefined,
     createdAt: Date.parse(row.created_at),
+    categoryId: row.category_id ?? undefined,
     updatedAt: Date.parse(row.updated_at),
     unsynced: false,
   };
@@ -77,6 +79,7 @@ function sameTodo(a: Todo, b: Todo): boolean {
     a.completed === b.completed &&
     a.completedAt === b.completedAt &&
     a.createdAt === b.createdAt &&
+    a.categoryId === b.categoryId &&
     a.userId === b.userId
   );
 }

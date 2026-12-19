@@ -1,11 +1,13 @@
 import { useEffect } from 'react';
 import { AppState } from 'react-native';
 
+import { syncCategories } from '@/lib/categorySync';
 import { syncSettings } from '@/lib/settingsSync';
 import { syncTodos } from '@/lib/todoSync';
 import { useAuth } from '@/store/auth';
 import { syncGoogleCalendar } from '@/store/calendar';
 import { refreshCalendarEvents } from '@/store/calendarEvents';
+import { useStoredCategories } from '@/store/categories';
 import { getSettingsSync, useSettings } from '@/store/settings';
 import { useTodos } from '@/store/todos';
 
@@ -21,6 +23,8 @@ async function runSyncs() {
     const userId = wanted;
     wanted = null;
     try {
+      // Categories first, so a todo never reaches the account before the category it's in.
+      await syncCategories(userId);
       await syncTodos(userId);
       await syncSettings(userId);
     } catch (error) {
@@ -64,9 +68,10 @@ function requestSync(userId: string) {
 }
 
 /**
- * Keeps the phone and the signed-in account in step (todos: src/lib/todoSync.ts, settings:
- * src/lib/settingsSync.ts), then has the todos sent on to Google Calendar when that's
- * connected (src/store/calendar.ts), and loads the person's events when Events is on
+ * Keeps the phone and the signed-in account in step (categories: src/lib/categorySync.ts,
+ * todos: src/lib/todoSync.ts, settings: src/lib/settingsSync.ts), then has the todos sent on
+ * to Google Calendar when that's connected (src/store/calendar.ts), and loads the person's
+ * events when Events is on
  * (src/store/calendarEvents.ts). It syncs on signing in (or opening the app signed in), on
  * coming back to the app, and shortly after anything changes on the phone. Signed out, it does
  * nothing. Draws nothing.
@@ -76,6 +81,7 @@ export function CloudSync() {
   const userId = user?.id ?? null;
   const { todos } = useTodos();
   const settings = useSettings();
+  const categories = useStoredCategories(userId);
 
   useEffect(() => {
     if (userId) requestSync(userId);
@@ -89,17 +95,21 @@ export function CloudSync() {
     return () => subscription.remove();
   }, [userId]);
 
-  // Anything not sent yet: todos changed here, todos not the account's yet, or settings.
+  // Anything not sent yet: todos changed here, todos not the account's yet, settings, or
+  // categories.
   const waiting =
     userId !== null &&
-    (todos.some((todo) => todo.unsynced || todo.userId !== userId) || getSettingsSync().unsynced);
+    (todos.some((todo) => todo.unsynced || todo.userId !== userId) ||
+      getSettingsSync().unsynced ||
+      categories.some((category) => category.unsynced));
 
-  // Restarts the wait on every change (`todos`, `settings`), so it fires once things settle.
+  // Restarts the wait on every change (`todos`, `settings`, `categories`), so it fires once
+  // things settle.
   useEffect(() => {
     if (!userId || !waiting) return;
     const timer = setTimeout(() => requestSync(userId), CHANGE_DELAY_MS);
     return () => clearTimeout(timer);
-  }, [userId, waiting, todos, settings]);
+  }, [userId, waiting, todos, settings, categories]);
 
   return null;
 }

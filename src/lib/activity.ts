@@ -10,7 +10,14 @@ import type { Todo } from '@/store/todos';
 /** The columns of a todo the log is read from. */
 export type ActivityRow = Pick<
   TodoRow,
-  'id' | 'title' | 'created_at' | 'updated_at' | 'completed' | 'completed_at' | 'deleted_at'
+  | 'id'
+  | 'title'
+  | 'created_at'
+  | 'updated_at'
+  | 'completed'
+  | 'completed_at'
+  | 'deleted_at'
+  | 'category_id'
 >;
 
 export type ActivityKind = 'added' | 'updated' | 'completed' | 'deleted';
@@ -26,6 +33,8 @@ export type ActivityEvent = {
   title: string;
   /** When it happened, as a timestamp. */
   at: number;
+  /** The category the todo is in now, if any. */
+  categoryId?: string;
 };
 
 /** What one todo's history is told from, as timestamps. */
@@ -37,6 +46,7 @@ type TodoHistory = {
   /** While it's done. */
   completedAt?: number;
   deletedAt?: number;
+  categoryId?: string;
 };
 
 /** A save this close to adding, completing or deleting is part of that, not a separate edit. */
@@ -50,6 +60,7 @@ function fromRow(row: ActivityRow): TodoHistory {
     updatedAt: Date.parse(row.updated_at),
     completedAt: row.completed && row.completed_at ? Date.parse(row.completed_at) : undefined,
     deletedAt: row.deleted_at ? Date.parse(row.deleted_at) : undefined,
+    categoryId: row.category_id ?? undefined,
   };
 }
 
@@ -60,6 +71,7 @@ function fromTodo(todo: Todo): TodoHistory {
     createdAt: todo.createdAt,
     updatedAt: todo.updatedAt ?? todo.createdAt,
     completedAt: todo.completed ? todo.completedAt : undefined,
+    categoryId: todo.categoryId,
   };
 }
 
@@ -90,7 +102,14 @@ export function buildActivity(history: readonly TodoHistory[]): ActivityEvent[] 
     const push = (kind: ActivityKind, at: number | undefined) => {
       if (at === undefined || !Number.isFinite(at)) return;
       known.push(at);
-      events.push({ id: `${todo.id}:${kind}`, todoId: todo.id, kind, title: todo.title, at });
+      events.push({
+        id: `${todo.id}:${kind}`,
+        todoId: todo.id,
+        kind,
+        title: todo.title,
+        at,
+        categoryId: todo.categoryId,
+      });
     };
 
     push('added', todo.createdAt);

@@ -53,7 +53,7 @@ export default function ReportingScreen() {
           (everyType || types.includes(event.kind)) &&
           // A deleted todo still matches by the category it was in.
           (!chosenCategories ||
-            chosenCategories.ids.has(categoryOf(event.todoId)?.id ?? NO_CATEGORY)) &&
+            chosenCategories.ids.has(categoryOf(event)?.id ?? NO_CATEGORY)) &&
           matchesDate(event.at, date, todayKey),
       ),
     [events, everyType, types, chosenCategories, categoryOf, date, todayKey],

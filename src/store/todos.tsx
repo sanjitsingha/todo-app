@@ -29,6 +29,11 @@ export type Todo = {
   completedAt?: number;
   createdAt: number;
   /**
+   * The category it's in (src/store/categories.ts), if any. It may name one since deleted, here
+   * or on the web: that counts as none.
+   */
+  categoryId?: string;
+  /**
    * The account it belongs to, once it has been synced (src/lib/todoSync.ts). None for a todo
    * made while signed out: the next account to sign in on this phone takes it.
    */
@@ -41,7 +46,14 @@ export type Todo = {
 
 export type NewTodo = Pick<
   Todo,
-  'title' | 'description' | 'dueDate' | 'dueTime' | 'reminderTime' | 'duration' | 'priority'
+  | 'title'
+  | 'description'
+  | 'dueDate'
+  | 'dueTime'
+  | 'reminderTime'
+  | 'duration'
+  | 'priority'
+  | 'categoryId'
 >;
 
 function isPriority(value: unknown): value is Priority {
@@ -103,6 +115,7 @@ function loadTodos(): Todo[] {
         dueTime: isTimeKey(stored.dueTime) ? stored.dueTime : undefined,
         reminderTime: isTimeKey(stored.reminderTime) ? stored.reminderTime : undefined,
         duration: isDuration(stored.duration) ? stored.duration : undefined,
+        categoryId: typeof stored.categoryId === 'string' ? stored.categoryId : undefined,
         userId: typeof stored.userId === 'string' ? stored.userId : undefined,
         unsynced: stored.unsynced === true,
         updatedAt: typeof stored.updatedAt === 'number' ? stored.updatedAt : undefined,

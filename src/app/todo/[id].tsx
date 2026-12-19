@@ -24,7 +24,7 @@ import { createThemedStyles, useColors } from '@/hooks/useTheme';
 import { useToday } from '@/hooks/useToday';
 import { addDays, formatTime, toDateKey } from '@/lib/dates';
 import { useAuth } from '@/store/auth';
-import { setTodoCategory, useCategories, useCategoryOf } from '@/store/categories';
+import { useCategories, useCategoryOf } from '@/store/categories';
 import { useTodos, type Todo } from '@/store/todos';
 
 /**
@@ -53,7 +53,7 @@ export default function TodoDetailsScreen() {
   // was, instead of flipping to the new state on the way out.
   const [closingWith, setClosingWith] = useState<Todo | null>(null);
   const todo = closingWith ?? todos.find((item) => item.id === id);
-  const category = todo ? categoryOf(todo.id) : undefined;
+  const category = todo ? categoryOf(todo) : undefined;
 
   // A name can't be emptied: clearing it and leaving the field puts the old one back.
   const title = useDraft(todo?.title ?? '', (text) => {
@@ -226,9 +226,7 @@ export default function TodoDetailsScreen() {
       <CategoryField
         categories={categories}
         value={category?.id ?? null}
-        onChange={(categoryId) => {
-          if (userId) setTodoCategory(userId, todo.id, categoryId);
-        }}
+        onChange={(categoryId) => updateTodo(todo.id, { categoryId: categoryId ?? undefined })}
       />
       <DetailRow
         icon="notifications-outline"
